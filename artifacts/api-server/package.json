@@ -10,12 +10,19 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@hastom/fetch": "^1.1.0",
+    "@storm-trade/sdk": "1.0.0-rc.4",
+    "@storm-trade/trading-sdk": "^1.0.16",
+    "@ton/core": "^0.63.1",
+    "@ton/crypto": "^3.3.0",
+    "@ton/ton": "^16.3.0",
     "@workspace/api-zod": "workspace:*",
     "@workspace/db": "workspace:*",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "drizzle-orm": "catalog:",
     "express": "^5.2.1",
+    "node-fetch": "^3.3.2",
     "pino": "^9.14.0",
     "pino-http": "^10.5.0"
   },

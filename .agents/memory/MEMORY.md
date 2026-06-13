@@ -1,0 +1,2 @@
+- [Candle data geo-blocking](candle-geo-blocking.md) — Binance and Bybit are geo-blocked from Replit; use OKX → Gate.io → KuCoin fallback
+- [Storm Trade SDK imports](storm-trade-sdk.md) — SDK uses subpath exports; StormClient constructor, leverage/price BigInt formats

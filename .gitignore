@@ -47,3 +47,6 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Wallet seed phrase - NEVER commit this!
+wallet.txt

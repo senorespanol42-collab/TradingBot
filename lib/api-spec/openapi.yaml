@@ -3,13 +3,25 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Storm Trade bot API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: bot
+    description: Trading bot control
+  - name: positions
+    description: Trade positions
+  - name: logs
+    description: Bot activity logs
+  - name: candles
+    description: OHLCV candle data
+  - name: indicators
+    description: Indicator computed values
+  - name: stats
+    description: Bot performance stats
 paths:
   /healthz:
     get:
@@ -24,6 +36,206 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /bot/status:
+    get:
+      operationId: getBotStatus
+      tags: [bot]
+      summary: Get bot status
+      responses:
+        "200":
+          description: Bot status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStatus"
+
+  /bot/start:
+    post:
+      operationId: startBot
+      tags: [bot]
+      summary: Start the trading bot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BotStartConfig"
+      responses:
+        "200":
+          description: Bot started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStatus"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bot/stop:
+    post:
+      operationId: stopBot
+      tags: [bot]
+      summary: Stop the trading bot
+      responses:
+        "200":
+          description: Bot stopped
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStatus"
+
+  /positions:
+    get:
+      operationId: listPositions
+      tags: [positions]
+      summary: List all positions (open + closed)
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [open, closed, all]
+          description: Filter by status
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          description: Max results
+      responses:
+        "200":
+          description: List of positions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Position"
+
+  /positions/{id}:
+    get:
+      operationId: getPosition
+      tags: [positions]
+      summary: Get a single position
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Position detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Position"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /logs:
+    get:
+      operationId: listLogs
+      tags: [logs]
+      summary: Get bot activity logs
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          description: Max log lines to return (default 100)
+        - in: query
+          name: level
+          schema:
+            type: string
+            enum: [info, warn, error, debug]
+      responses:
+        "200":
+          description: Log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LogEntry"
+
+  /candles:
+    get:
+      operationId: listCandles
+      tags: [candles]
+      summary: Get OHLCV candlestick data
+      parameters:
+        - in: query
+          name: symbol
+          schema:
+            type: string
+          description: Trading pair symbol (e.g. TONUSDT)
+        - in: query
+          name: interval
+          schema:
+            type: string
+          description: Candle interval (e.g. 1h)
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          description: Number of candles (default 200)
+      responses:
+        "200":
+          description: OHLCV candles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Candle"
+
+  /indicators:
+    get:
+      operationId: listIndicators
+      tags: [indicators]
+      summary: Get computed indicator values for charting
+      parameters:
+        - in: query
+          name: symbol
+          schema:
+            type: string
+        - in: query
+          name: interval
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Indicator series
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IndicatorSeries"
+
+  /stats:
+    get:
+      operationId: getBotStats
+      tags: [stats]
+      summary: Get bot performance summary
+      responses:
+        "200":
+          description: Performance stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +246,183 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    BotStatus:
+      type: object
+      required: [running, symbol, interval, walletAddress]
+      properties:
+        running:
+          type: boolean
+        symbol:
+          type: string
+        interval:
+          type: string
+        walletAddress:
+          type: ["string", "null"]
+        currentPrice:
+          type: ["number", "null"]
+        openPositionId:
+          type: ["integer", "null"]
+        startedAt:
+          type: ["string", "null"]
+        stoppedAt:
+          type: ["string", "null"]
+        error:
+          type: ["string", "null"]
+
+    BotStartConfig:
+      type: object
+      required: [symbol, interval]
+      properties:
+        symbol:
+          type: string
+          description: Trading pair (e.g. TONUSDT)
+        interval:
+          type: string
+          description: Candle interval (e.g. 1h)
+
+    Position:
+      type: object
+      required: [id, symbol, direction, entryPrice, size, margin, stopLoss, takeProfit, status, openedAt]
+      properties:
+        id:
+          type: integer
+        symbol:
+          type: string
+        direction:
+          type: string
+          enum: [long, short]
+        entryPrice:
+          type: number
+        closePrice:
+          type: ["number", "null"]
+        size:
+          type: number
+        margin:
+          type: number
+        stopLoss:
+          type: number
+        takeProfit:
+          type: number
+        invalidationLevel:
+          type: ["number", "null"]
+        leverage:
+          type: integer
+        status:
+          type: string
+          enum: [open, closed_tp, closed_sl, closed_manual]
+        pnl:
+          type: ["number", "null"]
+        pnlPercent:
+          type: ["number", "null"]
+        openedAt:
+          type: string
+        closedAt:
+          type: ["string", "null"]
+        txHash:
+          type: ["string", "null"]
+
+    LogEntry:
+      type: object
+      required: [id, level, message, timestamp]
+      properties:
+        id:
+          type: integer
+        level:
+          type: string
+          enum: [info, warn, error, debug]
+        message:
+          type: string
+        data:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+
+    Candle:
+      type: object
+      required: [time, open, high, low, close, volume]
+      properties:
+        time:
+          type: integer
+          description: Unix timestamp in seconds
+        open:
+          type: number
+        high:
+          type: number
+        low:
+          type: number
+        close:
+          type: number
+        volume:
+          type: number
+
+    IndicatorPoint:
+      type: object
+      required: [time]
+      properties:
+        time:
+          type: integer
+        twoPoleValue:
+          type: ["number", "null"]
+          description: Two-Pole Oscillator value
+        twoPolePrev:
+          type: ["number", "null"]
+          description: Two-Pole Oscillator lagged signal line
+        vidyaValue:
+          type: ["number", "null"]
+          description: VIDYA smoothed value (upper or lower band)
+        vidyaTrend:
+          type: ["string", "null"]
+          description: "up or down"
+        deltaVolumePct:
+          type: ["number", "null"]
+          description: Delta volume percentage
+        buySignal:
+          type: ["boolean", "null"]
+        sellSignal:
+          type: ["boolean", "null"]
+        invalidationLevel:
+          type: ["number", "null"]
+
+    IndicatorSeries:
+      type: object
+      required: [points]
+      properties:
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/IndicatorPoint"
+
+    BotStats:
+      type: object
+      required: [totalTrades, winTrades, lossTrades, winRate, totalPnl, totalPnlPercent, avgRR, openPositions]
+      properties:
+        totalTrades:
+          type: integer
+        winTrades:
+          type: integer
+        lossTrades:
+          type: integer
+        winRate:
+          type: number
+          description: Win rate 0-100
+        totalPnl:
+          type: number
+          description: Total realized PnL in USDT
+        totalPnlPercent:
+          type: number
+        avgRR:
+          type: number
+          description: Average risk-reward ratio
+        openPositions:
+          type: integer
+        bestTrade:
+          type: ["number", "null"]
+        worstTrade:
+          type: ["number", "null"]
